@@ -4,21 +4,69 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
-```text
+# aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
+<br>
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::801829805030:role/simplechat-shared-bedrock"
+            }
+        }
+<br>
+      + ephemeral_storage (known after apply)
+<br>
+      + logging_config (known after apply)
+<br>
+      + tracing_config (known after apply)
+    }
 
-```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`：E2D9W4PBG9AQ05
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
-```text
+Using model: us.amazon.nova-lite-v1:0
 
-```
+Bedrock response: {"output": {"message": {"content": [{"text": "It looks like you've entered a single letter, \"a.\" How can I assist you today? ..."}], "role": "assistant"}}}
+
+REPORT RequestId: f6a3b050-6436-4ab8-8c6a-94270dfda97a Duration: 3060.40 ms Billed Duration: 3408 ms Memory Size: 128 MB Max Memory Used: 90 MB Init Duration: 347.19 ms
 
 - 気づき・疑問：
 
@@ -26,11 +74,28 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか：基礎 
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+- 【動作】
+  - CloudFront 経由で公開された SimpleChat アプリにアクセスし、Cognito にログイン後、チャット画面から質問を送信した。
+  - APIにログインする前はエラーが返却されたが、ログイン後はログを返却されるようになった
+【ログで確かめたこと（時刻、使ったモデル、トークン数、実行時間）】
+  - 時刻：2026-12-06T13:12:50Z
+  - モデル：us.amazon.nova-lite-v1:0
+  - トークン数：inputTokens: 1 outputTokens: 153 totalTokens: 154
+  - 実行時間：Duration: 3060.40 ms
+  - メモリ使用量：Memory Size: 128 MB　Max Memory Used: 90 MB
+ - 【公開範囲】
+    - インターネットからアクセス可能だが、ログインが必要
+  - 【構成】
+    - アプリケーション実行：Lambda
+    - 生成AI：Amazon Bedrock
+- 【月額試算】
+  - 1会話 = 154トークン　1日100回利用　30日利用とすると、462,000 トークン/月
+  - 462,000 トークンを使用すると、合計約 1.62 ドルかかることになります（Bedrock LLM チャットボットより）
+- AI ツールを使った箇所と、自分で確かめた範囲：最初ログの出力でAWSのログインエラーとなったためAIを使って理由を調べた。それ以外の箇所は自分で実行して、一つずつ確認をしていった。
+- 気づき・疑問：AWSの使い方について、初歩を学ぶことができた。これから最終課題を進める上で、たいへん参考になったと感じた。
 
 ### 実装 の記録
 
